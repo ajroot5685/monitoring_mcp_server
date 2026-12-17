@@ -1,0 +1,59 @@
+spring:
+  application:
+    name: monitoring-mcp-server
+  ai:
+    mcp:
+      server:
+        name: monitoring-mcp-server
+        version: 1.0.0
+        protocol: streamable
+        type: async
+        request-timeout: 30s
+        streamable-http:
+          mcp-endpoint: ${MCP_ENDPOINT:/mcp}
+          keep-alive-interval: 30s
+        instructions: >-
+          Observability MCP server connected to Prometheus (scraping node-exporter, nginx-exporter,
+          and applications), Loki (logs shipped by Promtail), Tempo (distributed traces), Promtail,
+          and Grafana on the monitoring Docker network. Use discovery and high-level diagnostic tools
+          (get_monitoring_stack_health, list_scrape_targets, discover_observability_inventory,
+          get_host_overview, get_nginx_overview, get_application_status, investigate_trace) first,
+          then use raw PromQL/LogQL/TraceQL tools for deeper ad-hoc investigation.
+
+server:
+  port: ${SERVER_PORT:8080}
+
+monitoring:
+  prometheus:
+    url: ${MONITORING_PROMETHEUS_URL:http://prometheus:9090}
+    enabled: ${MONITORING_PROMETHEUS_ENABLED:true}
+    timeout: ${MONITORING_PROMETHEUS_TIMEOUT:15s}
+  loki:
+    url: ${MONITORING_LOKI_URL:http://loki:3100}
+    enabled: ${MONITORING_LOKI_ENABLED:true}
+    timeout: ${MONITORING_LOKI_TIMEOUT:15s}
+  tempo:
+    url: ${MONITORING_TEMPO_URL:http://tempo:3200}
+    enabled: ${MONITORING_TEMPO_ENABLED:true}
+    timeout: ${MONITORING_TEMPO_TIMEOUT:15s}
+  grafana:
+    url: ${MONITORING_GRAFANA_URL:http://grafana:3000}
+    enabled: ${MONITORING_GRAFANA_ENABLED:true}
+    timeout: ${MONITORING_GRAFANA_TIMEOUT:15s}
+  promtail:
+    url: ${MONITORING_PROMTAIL_URL:http://promtail:9080}
+    enabled: ${MONITORING_PROMTAIL_ENABLED:true}
+    timeout: ${MONITORING_PROMTAIL_TIMEOUT:10s}
+  limits:
+    max-log-lines: ${MONITORING_MAX_LOG_LINES:100}
+    max-log-line-length: ${MONITORING_MAX_LOG_LINE_LENGTH:500}
+    max-series: ${MONITORING_MAX_SERIES:50}
+    max-sample-points-per-series: ${MONITORING_MAX_SAMPLE_POINTS:30}
+    max-spans-per-trace: ${MONITORING_MAX_SPANS_PER_TRACE:100}
+    max-search-results: ${MONITORING_MAX_SEARCH_RESULTS:20}
+    max-codec-memory-mb: ${MONITORING_MAX_CODEC_MEMORY_MB:16}
+    default-lookback: ${MONITORING_DEFAULT_LOOKBACK:15m}
+  auth:
+    enabled: ${MCP_AUTH_ENABLED:true}
+    header-name: ${MCP_AUTH_HEADER:X-Auth-Token}
+    token: ${MCP_AUTH_TOKEN:}
