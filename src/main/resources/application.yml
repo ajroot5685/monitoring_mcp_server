@@ -57,3 +57,5 @@ monitoring:
     enabled: ${MCP_AUTH_ENABLED:true}
     header-name: ${MCP_AUTH_HEADER:X-Auth-Token}
     token: ${MCP_AUTH_TOKEN:}
+  session:
+    idle-timeout: ${MCP_SESSION_IDLE_TIMEOUT:30m}

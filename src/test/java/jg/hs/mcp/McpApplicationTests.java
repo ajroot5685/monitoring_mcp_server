@@ -5,17 +5,20 @@ import static org.assertj.core.api.Assertions.assertThat;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import jg.hs.mcp.config.McpRequestLoggingWebFilter;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
+import org.springframework.ai.mcp.server.webflux.transport.WebFluxStreamableServerTransportProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Mono;
 import tools.jackson.databind.JsonNode;
@@ -38,6 +41,17 @@ class McpApplicationTests {
 
     @Autowired
     private ObjectMapper objectMapper;
+
+    @Autowired
+    private WebFluxStreamableServerTransportProvider transportProvider;
+
+    @Test
+    void sessionIdleTimeoutIsConfiguredToEvictIdleSessions() {
+        assertThat(ReflectionTestUtils.getField(transportProvider, "sessionIdleTimeout"))
+                .isEqualTo(Duration.ofMinutes(30));
+        assertThat(ReflectionTestUtils.getField(transportProvider, "idleSessionScheduler"))
+                .isNotNull();
+    }
 
     @Test
     void unauthorizedRequestsAreStealthilyRejectedWithoutFingerprints() {
