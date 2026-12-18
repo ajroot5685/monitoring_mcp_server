@@ -40,6 +40,7 @@ monitoring:
     url: ${MONITORING_GRAFANA_URL:http://grafana:3000}
     enabled: ${MONITORING_GRAFANA_ENABLED:true}
     timeout: ${MONITORING_GRAFANA_TIMEOUT:15s}
+    bearer-token: ${MONITORING_GRAFANA_TOKEN:}
   promtail:
     url: ${MONITORING_PROMTAIL_URL:http://promtail:9080}
     enabled: ${MONITORING_PROMTAIL_ENABLED:true}

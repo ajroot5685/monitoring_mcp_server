@@ -288,7 +288,47 @@ class ObservabilityIntegrationTest {
         assertThat(promtailWhenPromDown.warnings()).noneMatch(w -> w.contains("may not be scraped"));
     }
 
+    @Test
+    void grafanaClientSendsBearerTokenWhenConfiguredAndExcludesItFromToString() {
+        String baseUrl = "http://127.0.0.1:" + server.getAddress().getPort();
+        MonitoringProperties authProps = new MonitoringProperties();
+        authProps.getAuth().setToken("550e8400-e29b-41d4-a716-446655440000");
+        MonitoringProperties.EndpointConfig grafanaCfg = MonitoringProperties.EndpointConfig.of(
+                baseUrl + "/grafana-auth", Duration.ofSeconds(2));
+        grafanaCfg.setBearerToken("  Bearer glsa_test_secret_token  ");
+        authProps.setGrafana(grafanaCfg);
+
+        assertThat(grafanaCfg.toString()).doesNotContain("glsa_test_secret_token");
+        assertThat(authProps.toString()).doesNotContain("550e8400-e29b-41d4-a716-446655440000");
+
+        GrafanaClient authedClient = new GrafanaClient(
+                WebClientConfig.createClient(WebClient.builder(), grafanaCfg, 4), authProps, new ObjectMapper());
+        GrafanaModels.DatasourcesResult ok = authedClient.listDatasources().block();
+        assertThat(ok).isNotNull();
+        assertThat(ok.error()).isNull();
+        assertThat(ok.datasources()).hasSize(1);
+
+        MonitoringProperties noAuthProps = new MonitoringProperties();
+        noAuthProps.setGrafana(
+                MonitoringProperties.EndpointConfig.of(baseUrl + "/grafana-auth", Duration.ofSeconds(2)));
+        GrafanaClient unauthedClient = new GrafanaClient(
+                WebClientConfig.createClient(WebClient.builder(), noAuthProps.getGrafana(), 4), noAuthProps,
+                new ObjectMapper());
+        GrafanaModels.DatasourcesResult denied = unauthedClient.listDatasources().block();
+        assertThat(denied).isNotNull();
+        assertThat(denied.error()).contains("HTTP 401");
+    }
+
     private static void registerHandlers(HttpServer s) {
+        s.createContext("/grafana-auth/api/datasources", ex -> {
+            String auth = ex.getRequestHeaders().getFirst("Authorization");
+            if ("Bearer glsa_test_secret_token".equals(auth)) {
+                respond(ex, 200,
+                        "[{\"id\":1,\"uid\":\"prom\",\"name\":\"Prometheus\",\"type\":\"prometheus\",\"url\":\"http://prometheus:9090\",\"isDefault\":true}]");
+            } else {
+                respond(ex, 401, "{\"message\":\"Unauthorized\"}");
+            }
+        });
         s.createContext("/prom/-/ready", ex -> respond(ex, 200, "Prometheus Server is Ready."));
         s.createContext("/loki/ready", ex -> respond(ex, 200, "ready"));
         s.createContext("/tempo/ready", ex -> respond(ex, 200, "ready"));

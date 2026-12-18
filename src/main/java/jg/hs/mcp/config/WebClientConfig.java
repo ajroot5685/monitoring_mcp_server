@@ -2,10 +2,12 @@ package jg.hs.mcp.config;
 
 import io.netty.channel.ChannelOption;
 import java.time.Duration;
+import java.util.Locale;
 import jg.hs.mcp.config.MonitoringProperties.EndpointConfig;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.client.reactive.ReactorClientHttpConnector;
 import org.springframework.util.StringUtils;
 import org.springframework.web.reactive.function.client.ExchangeStrategies;
@@ -52,22 +54,39 @@ public class WebClientConfig {
             int maxCodecMemoryMb) {
         Duration timeout = config.getTimeout() != null ? config.getTimeout() : Duration.ofSeconds(15);
         int connectTimeoutMs = (int) Math.min(timeout.toMillis(), 5000);
+        String bearerToken = normalizeBearerToken(config.getBearerToken());
 
         HttpClient httpClient = HttpClient.create()
                 .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, connectTimeoutMs)
                 .responseTimeout(timeout)
-                .followRedirect(true);
+                .followRedirect(bearerToken == null);
 
         int maxBytes = Math.max(1, maxCodecMemoryMb) * 1024 * 1024;
         ExchangeStrategies strategies = ExchangeStrategies.builder()
                 .codecs(c -> c.defaultCodecs().maxInMemorySize(maxBytes))
                 .build();
 
-        return baseBuilder.clone()
+        Builder builder = baseBuilder.clone()
                 .baseUrl(trimTrailingSlash(config.getUrl()))
                 .clientConnector(new ReactorClientHttpConnector(httpClient))
-                .exchangeStrategies(strategies)
-                .build();
+                .exchangeStrategies(strategies);
+
+        if (bearerToken != null) {
+            builder.defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + bearerToken);
+        }
+
+        return builder.build();
+    }
+
+    private static String normalizeBearerToken(String raw) {
+        if (!StringUtils.hasText(raw)) {
+            return null;
+        }
+        String trimmed = raw.trim();
+        if (trimmed.toLowerCase(Locale.ROOT).startsWith("bearer ")) {
+            trimmed = trimmed.substring("bearer ".length()).trim();
+        }
+        return StringUtils.hasText(trimmed) ? trimmed : null;
     }
 
     private static String trimTrailingSlash(String url) {

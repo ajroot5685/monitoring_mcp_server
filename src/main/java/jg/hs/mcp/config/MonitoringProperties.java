@@ -2,6 +2,7 @@ package jg.hs.mcp.config;
 
 import java.time.Duration;
 import lombok.Data;
+import lombok.ToString;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 @Data
@@ -18,11 +19,19 @@ public class MonitoringProperties {
 
     private Auth auth = new Auth();
 
+    private Session session = new Session();
+
     @Data
     public static class Auth {
         private boolean enabled = true;
         private String headerName = "X-Auth-Token";
+        @ToString.Exclude
         private String token = "";
+    }
+
+    @Data
+    public static class Session {
+        private Duration idleTimeout = Duration.ofMinutes(30);
     }
 
     @Data
@@ -30,6 +39,8 @@ public class MonitoringProperties {
         private String url;
         private boolean enabled = true;
         private Duration timeout = Duration.ofSeconds(15);
+        @ToString.Exclude
+        private String bearerToken;
 
         public static EndpointConfig of(String url, Duration timeout) {
             EndpointConfig config = new EndpointConfig();
